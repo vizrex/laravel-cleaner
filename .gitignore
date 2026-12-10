@@ -3,3 +3,5 @@
 /composer.lock
 /*.out
 /*.rdb
+/.phpunit.cache/
+/phpunit.xml

@@ -1,77 +1,30 @@
 <?php
 
 /*
- *  Copyright © All Rights Reserved by Vizrex (Private) Limited 
- *  Usage or redistribution of this code is strictly prohibited
- *  without written consent of Vizrex (Private) Limited.
- *  Queries are welcomed at copyright@vizrex.com
+ * This file is part of vizrex/laravel-cleaner.
+ *
+ * (c) Vizrex (Private) Limited
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
  */
 
 namespace Vizrex\LaravelCleaner\Console\Commands;
 
-use RuntimeException;
+use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
-use Vizrex\Laraviz\Console\Commands\BaseCommand;
+use Vizrex\LaravelCleaner\Console\Concerns\DeletesFiles;
 
-class ClearLog extends BaseCommand
-{    
-        
-    /**
-     * The console command name.
-     *
-     * @var string
-     */
-    protected $name = 'log:clear';
+class ClearLog extends Command
+{
+    use DeletesFiles;
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Clear all session files';
+    protected $signature = 'log:clear';
 
-    /**
-     * The filesystem instance.
-     *
-     * @var \Illuminate\Filesystem\Filesystem
-     */
-    protected $files;
+    protected $description = 'Clear all Laravel log files';
 
-    /**
-     * Create a new config clear command instance.
-     *
-     * @param  \Illuminate\Filesystem\Filesystem  $files
-     * @return void
-     */
-    public function __construct(Filesystem $files)
+    public function handle(Filesystem $files): int
     {
-        parent::__construct();
-
-        $this->files = $files;
-    }
-
-    /**
-     * Execute the console command.
-     *
-     * @return void
-     */
-    public function handle()
-    {
-        $path = storage_path("logs");
-
-        if (! $path) {
-            throw new RuntimeException($this->str("path_not_found", ["path" => "Log"]));
-        }
-
-        foreach ($this->files->glob("{$path}/laravel*.log") as $log) {
-            $this->files->delete($log);
-        }
-
-        $this->info($this->str("cleared", ["type" => "Log"]));
-    }
-
-    protected function setNamespace()
-    {
-        $this->namespace = \Vizrex\LaravelCleaner\LaravelCleanerProvider::getNamespace();
+        return $this->deleteFiles($files, storage_path('logs'), 'laravel*.log', 'Log');
     }
 }

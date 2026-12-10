@@ -1,127 +1,89 @@
 <?php
 
 /*
- *  Copyright © All Rights Reserved by Vizrex (Private) Limited 
- *  Usage or redistribution of this code is strictly prohibited
- *  without written consent of Vizrex (Private) Limited.
- *  Queries are welcomed at copyright@vizrex.com
+ * This file is part of vizrex/laravel-cleaner.
+ *
+ * (c) Vizrex (Private) Limited
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
  */
 
 namespace Vizrex\LaravelCleaner\Console\Commands;
 
-use Vizrex\Laraviz\Console\Commands\BaseCommand;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Console\Command;
+use Throwable;
 
-class Cleanup extends BaseCommand
+class Cleanup extends Command
 {
-/**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
+    private const AUTH_COMMAND = 'auth:clear-resets';
+
+    /** Options that map to a "<option>:clear" command. */
+    private const CLEAR_OPTIONS = ['cache', 'config', 'debugbar', 'route', 'view', 'session', 'log'];
+
     protected $signature = 'app:cleanup {--all} {--auth} {--cache} {--config} {--debugbar} {--route} {--view} {--session} {--log}';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
     protected $description = 'Cleans cache, sessions, debugbar, views and other things';
-    
-    protected $availableCommandNames = [];
 
-    /**
-     * Create a new command instance.
-     *
-     * @return void
-     */
-    public function __construct()
+    public function handle(): int
     {
-        parent::__construct();
-    }
+        $status = self::SUCCESS;
 
-    /**
-     * Execute the console command.
-     *
-     * @return mixed
-     */
-    public function handle()
-    {
-        // Load Available Commands
-        $this->loadAvailableCommandNames();
-        
-        // Get commands to execute
-        $commandsToExecute = $this->getCommandsToExecute();
-        
-        //dd($commandsToExecute);
-        
-        // Execute Commands
-        foreach($commandsToExecute as $cmd)
-        {
-            $this->callIfExists($cmd);
-        }
-    }
-    
-    private function loadAvailableCommandNames()
-    {
-        $commands = Artisan::all();
-        $this->availableCommandNames = [];
-        
-        foreach($commands as $command)
-        {
-            $this->availableCommandNames[] = $command->getName();
-        }
-    }
-    
-    private function getCommandsToExecute($skipUserOptions = false)
-    {
-        $commandsToExecute = [];
-        $potentialClearCommands = ["cache", "config", "debugbar", "route", "view", "session", "log"];
-        $clearAuthCommand = "auth:clear-resets";
-        
-        if($skipUserOptions || $this->option("auth"))
-            $commandsToExecute[] = $clearAuthCommand;
-        
-        foreach($potentialClearCommands as $cmd)
-        {
-            if($skipUserOptions || $this->option("all") || $this->option($cmd))
-                $commandsToExecute[] = "$cmd:clear";
-        }
-        
-        // If no switch is given, execute all commands
-        if(empty($commandsToExecute))
-        {
-            $commandsToExecute = $this->getCommandsToExecute(true);
-        }
-        
-        return $commandsToExecute;
-        
-    }
-    
-    private function callIfExists($commandName, $parameters = [])
-    {
-        if(in_array($commandName, $this->availableCommandNames))
-        {
-            try
-            {
-                Artisan::call($commandName, $parameters);
-                $this->info(Artisan::output());
+        foreach ($this->commandsToExecute() as $command) {
+            if (! $this->getApplication()->has($command)) {
+                $this->line(__('laravel-cleaner::strings.not_found', ['command' => $command]), null, 'v');
+
+                continue;
             }
-            catch(\RuntimeException $ex)
-            {
-                $this->error($ex->getMessage());
+
+            if (! $this->execSubCommand($command)) {
+                $status = self::FAILURE;
             }
         }
-        else
-        {
-            $this->debug($this->str("not_found", ['command' => $commandName]));
-        }
+
+        return $status;
     }
 
-    protected function setNamespace()
+    /**
+     * The commands selected by the given options. Passing no option, or --all, selects every command.
+     *
+     * @return list<string>
+     */
+    private function commandsToExecute(): array
     {
-        $this->namespace = \Vizrex\LaravelCleaner\LaravelCleanerProvider::getNamespace();
+        $selected = array_values(array_filter(
+            self::CLEAR_OPTIONS,
+            fn (string $option): bool => (bool) $this->option($option),
+        ));
+
+        $auth = (bool) $this->option('auth');
+
+        if ($this->option('all') || (! $auth && $selected === [])) {
+            $auth = true;
+            $selected = self::CLEAR_OPTIONS;
+        }
+
+        $commands = array_map(fn (string $option): string => "{$option}:clear", $selected);
+
+        return $auth ? [self::AUTH_COMMAND, ...$commands] : $commands;
     }
 
+    /**
+     * Run a command, reporting a failure without stopping the remaining ones.
+     */
+    private function execSubCommand(string $command): bool
+    {
+        try {
+            if ($this->call($command) === self::SUCCESS) {
+                return true;
+            }
 
+            $this->error(__('laravel-cleaner::strings.command_failed', ['command' => $command]));
+        } catch (Throwable $e) {
+            $this->error(__('laravel-cleaner::strings.command_failed', ['command' => $command]));
+            $this->error($e->getMessage());
+        }
+
+        return false;
+    }
 }
