@@ -1,20 +1,52 @@
 {
     "name": "vizrex/laravel-cleaner",
-    "description": "This a utility package to clean-up temporary files of Laravel applications.",
+    "description": "Artisan commands to clear the caches, sessions, logs and other temporary files of Laravel applications.",
     "type": "laravel-package",
-    "license": "proprietary",
-    "authors": [{
-        "name": "Vizrex",
-        "email": "laravel@vizrex.com"
-    }],
-    "minimum-stability": "dev",
+    "license": "MIT",
+    "keywords": [
+        "laravel",
+        "artisan",
+        "cleanup",
+        "cache",
+        "session",
+        "log"
+    ],
+    "authors": [
+        {
+            "name": "Vizrex",
+            "email": "laravel@vizrex.com"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/vizrex/laravel-cleaner/issues",
+        "source": "https://github.com/vizrex/laravel-cleaner"
+    },
     "require": {
-        "vizrex/laraviz": "~1"
+        "php": "^8.2",
+        "illuminate/console": "^12.0|^13.0",
+        "illuminate/filesystem": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "require-dev": {
+        "laravel/pint": "^1.32",
+        "orchestra/testbench": "^10.0|^11.0",
+        "phpunit/phpunit": "^11.5.50|^12.5.8|^13.0"
     },
     "autoload": {
         "psr-4": {
             "Vizrex\\LaravelCleaner\\": "src/"
         }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Vizrex\\LaravelCleaner\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
     },
     "extra": {
         "laravel": {
